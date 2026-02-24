@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBT Tes Koran - Persona Research & Consulting</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #2c3e50; --accent-blue: #3498db; --bg-soft: #f4f7f9; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Montserrat', sans-serif; background-color: #ffffff; user-select: none; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+
+        /* --- HALAMAN LOGIN --- */
+        #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f4f7f9; z-index: 5000; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .login-card { max-width: 650px; width: 100%; background: #fff; padding: 40px; border-radius: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.1); border-top: 6px solid var(--primary); text-align: center; }
+        .brand-name { color: var(--primary); font-weight: 900; letter-spacing: 2px; margin-bottom: 25px; font-size: 24px; }
+        .instruction-box { text-align: left; background: #fff; padding: 25px; border: 1px solid #eee; border-radius: 12px; margin-bottom: 30px; font-size: 15px; color: #444; line-height: 1.8; }
+        .instruction-box h3 { color: var(--accent-blue); margin-bottom: 12px; font-weight: 900; font-size: 16px; border-bottom: 2px solid #f0f0f0; padding-bottom: 5px; }
+        .start-btn { background: var(--primary); color: white; border: none; padding: 20px 60px; font-weight: 900; cursor: pointer; border-radius: 10px; transition: 0.3s; letter-spacing: 2px; text-transform: uppercase; }
+
+        /* --- HALAMAN SOAL --- */
+        header { background-color: var(--primary); color: white; padding: 12px 25px; display: flex; justify-content: space-between; align-items: center; z-index: 100; border-bottom: 3px solid var(--accent-blue); }
+        .timer-box { font-family: monospace; font-size: 1.6em; color: var(--accent-blue); font-weight: 900; transition: 0.3s; }
+        .timer-warning { color: #e74c3c !important; transform: scale(1.1); }
+        
+        .container { flex: 1; display: flex; padding: 20px 0 20px 50px; gap: 15px; overflow-x: hidden; scroll-behavior: smooth; align-items: flex-start; position: relative; }
+        .lajur-frame { background: white; min-width: 85px; height: 100vh; border-left: 1px solid #f0f0f0; border-right: 1px solid #f0f0f0; flex-shrink: 0; opacity: 0.20; transition: 0.4s ease; display: flex; flex-direction: column; }
+        .lajur-frame.active { opacity: 1; background: var(--bg-soft); }
+        .lajur-content { display: flex; flex-direction: column; transition: transform 0.1s ease-out; padding-top: 60px; }
+        .item { font-size: 26px; font-weight: 800; text-align: center; height: 50px; color: #333; position: relative; display: flex; justify-content: center; align-items: center; }
+        .ans-preview { position: absolute; left: 105%; top: 100%; transform: translate(-50%, -50%); font-size: 19px; color: #27ae60; font-weight: 900; z-index: 100; text-shadow: 1px 1px 0px white; }
+        
+        .active-pair { background-color: rgba(52, 152, 219, 0.1); }
+        .active-top { border: 2px solid rgba(52, 152, 219, 0.4); border-bottom: 0; border-radius: 10px 10px 0 0; }
+        .active-bottom { border: 2px solid rgba(52, 152, 219, 0.4); border-top: 0; border-radius: 0 0 10px 10px; }
+
+        /* Efek Flash saat pindah lajur */
+        #flash-effect { position: fixed; top:0; left:0; width:100%; height:100%; background: white; opacity:0; pointer-events:none; z-index: 9999; }
+        .do-flash { animation: flash-anim 0.4s ease-out; }
+        @keyframes flash-anim { 0% { opacity: 0.5; } 100% { opacity: 0; } }
+
+        .keypad { display: grid; grid-template-columns: repeat(3, 65px); gap: 10px; background: #232d37; padding: 15px; border-radius: 12px; position: fixed; z-index: 2000; box-shadow: 0 15px 40px rgba(0,0,0,0.5); right: 50px; top: 150px; }
+        .keypad-handle { grid-column: span 3; height: 16px; background: #1a2229; border-radius: 10px; cursor: move; border: 1px solid #3e4f5f; }
+        .key { width: 65px; height: 65px; background: #2c3e50; color: white; border: 1px solid #3e4f5f; border-radius: 8px; font-size: 22px; font-weight: 700; cursor: pointer; }
+        
+        footer { background: white; padding: 15px; border-top: 1px solid #eee; text-align: center; font-size: 12px; font-weight: 800; color: var(--primary); z-index: 101; }
+
+        /* --- RESULT SCREEN (TETAP) --- */
+        #result-screen { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 6000; padding: 40px; overflow-y: auto; }
+        .result-container { max-width: 900px; margin: 0 auto; padding-bottom: 80px; }
+        .result-header { text-align: center; margin-bottom: 30px; border-bottom: 3px solid var(--primary); padding-bottom: 15px; }
+        .summary-table, .detail-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 13px; }
+        .summary-table th, .detail-table th { background: #f8f9fa; border: 1px solid #dee2e6; padding: 12px; }
+        .summary-table td, .detail-table td { border: 1px solid #dee2e6; padding: 12px; text-align: center; font-weight: 700; }
+        .chart-box { height: 350px; margin-bottom: 40px; border: 1px solid #eee; padding: 15px; border-radius: 10px; }
+        .insight-section { margin-bottom: 40px; background: #fdfdfe; border: 2px solid #eee; padding: 25px; border-radius: 15px; }
+        .status-badge { display: inline-block; padding: 5px 15px; border-radius: 5px; font-weight: 900; margin-bottom: 15px; }
+        .status-critical { background: #e74c3c; color: white; }
+        .status-good { background: #27ae60; color: white; }
+    </style>
+</head>
+<body>
+
+<div id="flash-effect"></div>
+
+<div id="login-screen">
+    <div class="login-card">
+        <h1 class="brand-name">PERSONA RESEARCH & CONSULTING</h1>
+        <div class="instruction-box">
+            <h3>PENTING:</h3>
+            <p>• Layar akan bergeser otomatis setiap 3 menit.</p>
+            <p>• <b>3 Detik sebelum pindah</b>, Anda akan mendengar bunyi "Bip" halus.</p>
+            <p>• Saat berpindah, layar akan berkedip putih sekejap sebagai instruksi untuk segera fokus ke lajur baru.</p>
+        </div>
+        <button onclick="startApp()" class="start-btn">SAYA MENGERTI, MULAI</button>
+    </div>
+</div>
+
+<header>
+    <div style="font-weight:900;">TES KORAN CAT</div>
+    <div id="timer" class="timer-box">03:00</div>
+    <div style="font-weight:900;">LAJUR: <span id="lajur-count" style="color:var(--accent-blue)">1</span> / 20</div>
+</header>
+
+<div class="container" id="board"></div>
+
+<div id="keypad" class="keypad">
+    <div class="keypad-handle" id="drag-area"></div>
+    <button class="key" onclick="inputAnswer(1)">1</button><button class="key" onclick="inputAnswer(2)">2</button><button class="key" onclick="inputAnswer(3)">3</button>
+    <button class="key" onclick="inputAnswer(4)">4</button><button class="key" onclick="inputAnswer(5)">5</button><button class="key" onclick="inputAnswer(6)">6</button>
+    <button class="key" onclick="inputAnswer(7)">7</button><button class="key" onclick="inputAnswer(8)">8</button><button class="key" onclick="inputAnswer(9)">9</button>
+    <button class="key" style="grid-column: span 3; width: 100%" onclick="inputAnswer(0)">0</button>
+</div>
+
+<footer>WA: 0877 425 5786 • PERSONA RESEARCH & CONSULTING</footer>
+
+<div id="result-screen">
+    <div class="result-container">
+        <div class="result-header">
+            <h2>LAPORAN EVALUASI PERFORMA KERJA</h2>
+            <p>Persona Research & Consulting | Analisis Fluktuasi Energi Kerja</p>
+        </div>
+        <table class="summary-table">
+            <thead>
+                <tr><th>KATEGORI</th><th>JUMLAH KERJA</th><th>KETELITIAN</th><th>STABILITAS</th><th>PUNCAK KERJA</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Target</td><td>2000 - 2400</td><td>Sangat Teliti</td><td>Konsisten</td><td>-</td></tr>
+                <tr id="row-hasil-peserta"></tr>
+            </tbody>
+        </table>
+        <div class="chart-box"><canvas id="staminaChart"></canvas></div>
+        <div class="insight-section">
+            <h3>KESIMPULAN NARATIF & SARAN</h3>
+            <div id="status-box"></div>
+            <p id="txt-naratif" style="line-height:1.8;"></p>
+        </div>
+        <table class="detail-table">
+            <thead><tr><th>Lajur</th><th>Jumlah Kerja</th><th>Salah</th></tr></thead>
+            <tbody id="body-detail-lajur"></tbody>
+        </table>
+        <button onclick="location.reload()" style="background:var(--primary); color:white; padding:15px 40px; border:none; border-radius:5px; cursor:pointer; font-weight:900; display:block; margin:auto;">ULANGI TES</button>
+    </div>
+</div>
+
+<script>
+    const TOTAL_LAJUR = 20;
+    const TIME_PER_LAJUR = 180;
+    let currentL = 0, currentB = 0, secondsLeft = TIME_PER_LAJUR, timerRef, testData = [];
+
+    // Audio Context untuk Beep (Tanpa butuh file MP3 eksternal)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playBeep(freq, dur) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.frequency.value = freq; gain.gain.value = 0.1;
+        osc.start(); setTimeout(() => osc.stop(), dur);
+    }
+
+    document.addEventListener('keydown', (e) => { if (e.key >= '0' && e.key <= '9') inputAnswer(parseInt(e.key)); });
+    function startApp() { document.getElementById('login-screen').style.display = 'none'; init(); }
+
+    function init() {
+        const board = document.getElementById('board'); board.innerHTML = '';
+        for (let l = 0; l < TOTAL_LAJUR; l++) {
+            testData[l] = { correct: 0, total: 0 };
+            const frame = document.createElement('div');
+            frame.className = 'lajur-frame' + (l === currentL ? ' active' : '');
+            frame.id = `frame-${l}`;
+            const content = document.createElement('div');
+            content.className = 'lajur-content';
+            content.id = `content-${l}`;
+            generateRows(content, l, 500);
+            frame.appendChild(content);
+            board.appendChild(frame);
+        }
+        updateVisuals(); startTimer();
+    }
+
+    function generateRows(container, lajurIdx, count) {
+        let lastNum = Math.floor(Math.random() * 9) + 1;
+        for (let i = 0; i < count; i++) {
+            const nextNum = Math.floor(Math.random() * 9) + 1;
+            const div = document.createElement('div');
+            div.className = 'item'; div.id = `L${lajurIdx}-B${i}`;
+            div.innerHTML = `${lastNum}<div class="ans-preview" id="A${lajurIdx}-B${i}"></div>`;
+            div.dataset.correctAns = (lastNum + nextNum) % 10;
+            container.appendChild(div);
+            lastNum = nextNum;
+        }
+    }
+
+    function startTimer() {
+        clearInterval(timerRef); secondsLeft = TIME_PER_LAJUR;
+        const tBox = document.getElementById('timer');
+        tBox.classList.remove('timer-warning');
+
+        timerRef = setInterval(() => {
+            secondsLeft--;
+            tBox.innerText = `${Math.floor(secondsLeft/60).toString().padStart(2,'0')}:${(secondsLeft%60).toString().padStart(2,'0')}`;
+            
+            // Warning 3 detik terakhir
+            if (secondsLeft <= 3 && secondsLeft > 0) {
+                tBox.classList.add('timer-warning');
+                playBeep(800, 100); // Bip halus
+            }
+
+            if (secondsLeft <= 0) {
+                playBeep(1200, 300); // Suara pindah lebih tegas
+                triggerFlash();
+                nextLajur();
+            }
+        }, 1000);
+    }
+
+    function triggerFlash() {
+        const f = document.getElementById('flash-effect');
+        f.classList.remove('do-flash');
+        void f.offsetWidth; // trigger reflow
+        f.classList.add('do-flash');
+    }
+
+    function updateVisuals() {
+        document.querySelectorAll('.lajur-frame').forEach(f => f.classList.remove('active'));
+        const activeFrame = document.getElementById(`frame-${currentL}`);
+        if(activeFrame) activeFrame.classList.add('active');
+
+        document.querySelectorAll('.item').forEach(el => el.classList.remove('active-pair', 'active-top', 'active-bottom'));
+        const top = document.getElementById(`L${currentL}-B${currentB}`);
+        const bottom = document.getElementById(`L${currentL}-B${currentB+1}`);
+        if (top && bottom) {
+            top.classList.add('active-pair', 'active-top');
+            bottom.classList.add('active-pair', 'active-bottom');
+            document.getElementById(`content-${currentL}`).style.transform = `translateY(-${currentB * 50}px)`;
+        }
+
+        const board = document.getElementById('board');
+        const lajurWidth = 100;
+        if (currentL >= 4) {
+            board.scrollTo({ left: (currentL - 4) * lajurWidth, behavior: 'smooth' });
+        } else {
+            board.scrollTo({ left: 0, behavior: 'smooth' });
+        }
+    }
+
+    function inputAnswer(val) {
+        const item = document.getElementById(`L${currentL}-B${currentB}`);
+        if (!item) return;
+        document.getElementById(`A${currentL}-B${currentB}`).innerText = val;
+        testData[currentL].total++;
+        if (val == item.dataset.correctAns) testData[currentL].correct++;
+        currentB++; updateVisuals();
+    }
+
+    function nextLajur() {
+        if (currentL < TOTAL_LAJUR - 1) {
+            currentL++; currentB = 0;
+            document.getElementById('lajur-count').innerText = currentL + 1;
+            startTimer(); updateVisuals();
+        } else { showFinalResult(); }
+    }
+
+    function showFinalResult() {
+        clearInterval(timerRef);
+        document.getElementById('result-screen').style.display = 'block';
+        let totalAll = testData.reduce((a, b) => a + b.total, 0);
+        let correctAll = testData.reduce((a, b) => a + b.correct, 0);
+        let accuracy = totalAll > 0 ? ((correctAll / totalAll) * 100).toFixed(2) : 0;
+        let peakIdx = testData.map(x => x.total).indexOf(Math.max(...testData.map(x => x.total))) + 1;
+
+        let statusBox = document.getElementById('status-box');
+        let txtNaratif = document.getElementById('txt-naratif');
+        if (totalAll < 1500) {
+            statusBox.innerHTML = `<span class="status-badge status-critical">Hasil Penilaian: KURANG / KRITIS</span>`;
+            txtNaratif.innerHTML = `Daya tahan kerja masih di bawah target standar 2000 penjumlahan.`;
+        } else {
+            statusBox.innerHTML = `<span class="status-badge status-good">Hasil Penilaian: BAIK / OPTIMAL</span>`;
+            txtNaratif.innerHTML = `Kapasitas kerja memenuhi standar optimal Persona Research & Consulting.`;
+        }
+
+        document.getElementById('row-hasil-peserta').innerHTML = `<td>Hasil Peserta</td><td>${totalAll}</td><td>${accuracy}%</td><td>Terlampir</td><td>Lajur ${peakIdx}</td>`;
+        
+        const ctx = document.getElementById('staminaChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 20}, (_, i) => i + 1),
+                datasets: [{ label: 'Jumlah Jawaban', data: testData.map(d => d.total), borderColor: '#2c3e50', fill: true, tension: 0.1 }]
+            }
+        });
+
+        let detailHtml = "";
+        testData.forEach((data, index) => { detailHtml += `<tr><td>${index + 1}</td><td>${data.total}</td><td>${data.total - data.correct}</td></tr>`; });
+        document.getElementById('body-detail-lajur').innerHTML = detailHtml;
+    }
+
+    // Keypad Drag
+    const kp = document.getElementById('keypad');
+    const dragArea = document.getElementById('drag-area');
+    let isDragging = false; let startX, startY, initialLeft, initialTop;
+    dragArea.addEventListener('mousedown', (e) => { isDragging = true; startX = e.clientX; startY = e.clientY; initialLeft = kp.offsetLeft; initialTop = kp.offsetTop; kp.style.right = 'auto'; });
+    document.addEventListener('mousemove', (e) => { if (!isDragging) return; const dx = e.clientX - startX; const dy = e.clientY - startY; kp.style.left = (initialLeft + dx) + 'px'; kp.style.top = (initialTop + dy) + 'px'; });
+    document.addEventListener('mouseup', () => { isDragging = false; });
+</script>
+</body>
+</html>
